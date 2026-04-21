@@ -1,0 +1,137 @@
+let me = { name: "", rank: "زائر", bal: 100, avatar: "https://via.placeholder.com/60", isOwner: false };
+let selectedUser = "";
+let selectedRoomEl = null;
+
+// جدول الصلاحيات لكل رتبة
+const permissions = {
+    "المالك 👑": { canPrivate: true, canTransfer: true, canCreateRoom: true, canDeleteRoom: true, canDeleteUser: true, msgColor: "#ffd700" },
+    "إدارة عليا": { canPrivate: true, canTransfer: true, canCreateRoom: true, canDeleteRoom: false, canDeleteUser: false, msgColor: "#ff00ff" },
+    "مشرف": { canPrivate: true, canTransfer: true, canCreateRoom: true, canDeleteRoom: false, canDeleteUser: false, msgColor: "#34b7f1" },
+    "عضو مميز": { canPrivate: true, canTransfer: true, canCreateRoom: true, canDeleteRoom: false, canDeleteUser: false, msgColor: "#25d366" },
+    "عضو": { canPrivate: false, canTransfer: true, canCreateRoom: true, canDeleteRoom: false, canDeleteUser: false, msgColor: "#00a884" },
+    "زائر": { canPrivate: false, canTransfer: false, canCreateRoom: false, canDeleteRoom: false, canDeleteUser: false, msgColor: "#8696a0" }
+};
+
+function login() {
+    let n = document.getElementById('username').value.trim();
+    if (!n) return;
+    me.name = n;
+    
+    if (n === "فاروق" || n.toLowerCase() === "farooq") {
+        me.rank = "المالك 👑"; me.bal = 999999; me.isOwner = true;
+        document.querySelectorAll('.owner-only').forEach(el => el.classList.remove('hidden'));
+    } else {
+        me.rank = "عضو";
+    }
+
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    updateUI();
+    addSystemMsg(`📢 دخل [${me.name}] الدردشة الآن!`);
+}
+
+function updateUI() {
+    document.getElementById('display-name').innerText = me.name;
+    document.getElementById('display-rank').innerText = me.rank;
+    document.getElementById('display-balance').innerText = me.bal;
+    document.getElementById('user-avatar').src = me.avatar;
+}
+
+function send() {
+    let input = document.getElementById('msg-input');
+    if (!input.value) return;
+    if (!me.isOwner) me.bal += 1;
+    appendMsg(me.name, me.rank, me.avatar, input.value);
+    input.value = "";
+    updateUI();
+}
+
+function appendMsg(name, rank, img, text) {
+    let config = permissions[rank] || permissions["زائر"];
+    let html = `
+        <div class="msg-container">
+            <img src="${img}" class="msg-img" onclick="showUserMenu(event, '${name}')" style="border-color:${config.msgColor}">
+            <div class="msg-content">
+                <b style="color:${config.msgColor}; font-size:11px;">[${rank}] ${name}</b>
+                <div class="msg-text" style="border-right: 3px solid ${config.msgColor}">${text}</div>
+            </div>
+        </div>`;
+    document.getElementById('chat-box').innerHTML += html;
+    document.getElementById('chat-box').scrollTop = document.getElementById('chat-box').scrollHeight;
+}
+
+// إنشاء الغرف (متاح لمن لديه صلاحية)
+function createNewRoom() {
+    if (!permissions[me.rank].canCreateRoom) return alert("رتبتك لا تسمح بإنشاء غرف!");
+    let roomName = prompt("اسم الغرفة الجديدة:");
+    if (roomName) {
+        let roomDiv = document.createElement('div');
+        roomDiv.className = 'menu-item';
+        roomDiv.innerHTML = `🌐 ${roomName}`;
+        roomDiv.onclick = function() { changeRoom(roomName, this); };
+        roomDiv.oncontextmenu = function(e) {
+            if(me.isOwner) { e.preventDefault(); showRoomMenu(e, roomDiv); }
+        };
+        document.getElementById('rooms-list').appendChild(roomDiv);
+        addSystemMsg(`📦 أنشأ [${me.name}] غرفة: ${roomName}`);
+    }
+}
+
+// نظام التحويل
+function transferMoneyPrompt() {
+    if (!permissions[me.rank].canTransfer) return alert("الزوار لا يمكنهم إرسال دج!");
+    let amount = parseInt(prompt(`كم دج تريد إرسال لـ ${selectedUser}؟`));
+    if (isNaN(amount) || amount <= 0) return;
+    if (me.bal < amount && !me.isOwner) return alert("رصيدك لا يكفي!");
+    
+    if (!me.isOwner) me.bal -= amount;
+    appendMsg("🏦 بنك الشات", "نظام", "https://via.placeholder.com/40", `✅ تم تحويل ${amount} دج من [${me.name}] إلى [${selectedUser}]`);
+    updateUI();
+    closeUserMenu();
+}
+
+// حذف الحساب والمالك
+function deleteAccount() {
+    if (!me.isOwner) return;
+    alert(`تم طرد وحذف حساب ${selectedUser} نهائياً!`);
+    addSystemMsg(`⛔ قام المالك بحذف حساب ${selectedUser}`);
+    closeUserMenu();
+}
+
+function deleteRoom() {
+    if (selectedRoomEl && me.isOwner) {
+        if (selectedRoomEl.innerText.includes("العامة")) return alert("ممنوع حذف العامة!");
+        selectedRoomEl.remove();
+        addSystemMsg(`🗑️ تم حذف الغرفة من قبل المالك.`);
+    }
+    closeRoomMenu();
+}
+
+// دوال التحكم والقوائم
+function showUserMenu(event, username) {
+    if (username === me.name) return;
+    selectedUser = username;
+    let menu = document.getElementById('user-menu');
+    // إخفاء/إظهار أزرار حسب صلاحية الرتبة
+    document.getElementById('btn-private').style.display = permissions[me.rank].canPrivate ? "block" : "none";
+    document.getElementById('btn-transfer').style.display = permissions[me.rank].canTransfer ? "block" : "none";
+    
+    menu.style.left = event.pageX + "px"; menu.style.top = event.pageY + "px";
+    menu.classList.remove('hidden');
+}
+
+function showRoomMenu(e, el) {
+    selectedRoomEl = el;
+    let menu = document.getElementById('room-menu');
+    menu.style.left = e.pageX + "px"; menu.style.top = e.pageY + "px";
+    menu.classList.remove('hidden');
+}
+
+function changeAvatar() { let u = prompt("رابط الصورة:"); if(u) { me.avatar = u; updateUI(); } }
+function closeUserMenu() { document.getElementById('user-menu').classList.add('hidden'); }
+function closeRoomMenu() { document.getElementById('room-menu').classList.add('hidden'); }
+function addSystemMsg(t) { document.getElementById('chat-box').innerHTML += `<div style="color:#ffd700; text-align:center; font-size:10px; margin:5px;">${t}</div>`; }
+function changeRoom(n, el) { document.getElementById('current-room').innerText = n; document.querySelectorAll('.menu-item').forEach(i=>i.classList.remove('active')); el.classList.add('active'); }
+function addFriendRequest() { alert("تم إرسال الطلب!"); closeUserMenu(); }
+function startPrivate() { let m = prompt("اكتب رسالتك الخاصة:"); if(m) appendMsg(me.name, me.rank, me.avatar, `✉️ [خاص لـ ${selectedUser}]: ${m}`); closeUserMenu(); }
+function buyRank(r, p) { if(me.bal < p && !me.isOwner) return alert("دج غير كافي!"); if(!me.isOwner) me.bal -= p; me.rank = r; updateUI(); }

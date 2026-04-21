@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <title>شات فاروق الملكي 👑</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="login-screen" class="container">
+        <h2>👑 شات فاروق المطور</h2>
+        <input type="text" id="username" placeholder="اسم المستخدم">
+        <button class="btn-login" onclick="login()">دخول</button>
+    </div>
+
+    <div id="main-app" class="app-interface hidden">
+        <div class="sidebar rooms-sidebar">
+            <h4>📁 الغرف</h4>
+            <div id="rooms-list">
+                <div class="menu-item active" onclick="changeRoom('العامة', this)">🌐 العامة</div>
+            </div>
+            <button onclick="createNewRoom()" class="create-btn">➕ إنشاء غرفة</button>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">الغرفة: <span id="current-room">العامة</span></div>
+            <div id="chat-box"></div>
+            <div id="typing-notif" style="font-size: 10px; color: #8696a0; height: 15px; padding-right: 15px;"></div>
+            <div class="input-area">
+                <input type="text" id="msg-input" placeholder="اكتب رسالتك هنا...">
+                <button onclick="send()">إرسال</button>
+            </div>
+        </div>
+
+        <div class="sidebar profile-sidebar">
+            <div class="user-info">
+                <img id="user-avatar" src="https://via.placeholder.com/60" onclick="changeAvatar()" title="تغيير صورتك">
+                <div id="display-name" style="font-weight:bold; color:#ffd700; margin-top:5px;"></div>
+                <div id="display-rank" style="font-size:11px;"></div>
+                <div class="balance-box">💰 <span id="display-balance">0</span> دج</div>
+                <button onclick="changeAvatar()" class="small-btn">تغيير الصورة 📷</button>
+            </div>
+
+            <h4>👥 أصدقائي</h4>
+            <div id="friends-list"></div>
+
+            <h4>🛒 متجر الرتب</h4>
+            <div class="store-list">
+                <div class="menu-item" onclick="buyRank('عضو مميز', 5000)">🌟 مميز (5000)</div>
+                <div class="menu-item" onclick="buyRank('مشرف', 15000)">🛡️ مشرف (15000)</div>
+                <div class="menu-item" onclick="buyRank('نائب إدارة', 30000)">🎖️ نائب (30000)</div>
+                <div class="menu-item" onclick="buyRank('إدارة عليا', 60000)">🚀 إدارة (60000)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="user-menu" class="context-menu hidden">
+        <button id="btn-private" onclick="startPrivate()">✉️ محادثة خاصة</button>
+        <button id="btn-friend" onclick="addFriendRequest()">➕ طلب صداقة</button>
+        <button id="btn-transfer" onclick="transferMoneyPrompt()" style="color:#ffd700;">💸 إرسال دج</button>
+        <button id="btn-delete-acc" onclick="deleteAccount()" class="owner-only hidden" style="color:#ff4b4b;">❌ حذف الحساب</button>
+        <button onclick="closeUserMenu()" style="background:#444;">إلغاء</button>
+    </div>
+
+    <div id="room-menu" class="context-menu hidden">
+        <button onclick="deleteRoom()" style="color:#ff4b4b;">🗑️ حذف الغرفة</button>
+        <button onclick="closeRoomMenu()" style="background:#444;">إغلاق</button>
+    </div>
+</body>
+</html>
